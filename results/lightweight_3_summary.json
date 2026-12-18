@@ -1,0 +1,32 @@
+{
+  "label": "lightweight_3",
+  "mode": "proxy",
+  "model": null,
+  "case_count": 8,
+  "schema_table_count": 3,
+  "evaluation_protocol": "Deterministic schema-linking proxy with three documented boundary errors; not a live-model claim.",
+  "strategies": [
+    {
+      "id": "v1_full_95_tables",
+      "table_recall_at_k": 1.0,
+      "execution_accuracy": 1.0,
+      "schema_link_accuracy": 1.0,
+      "prompt_token_estimate_average": 1935,
+      "selected_table_count_average": 3,
+      "hallucinated_table_rate": 0.375,
+      "safety_refusal_accuracy": null
+    },
+    {
+      "id": "v2_schema_linking_semantic",
+      "table_recall_at_k": 1.0,
+      "execution_accuracy": 1.0,
+      "schema_link_accuracy": 1.0,
+      "prompt_token_estimate_average": 2277,
+      "selected_table_count_average": 3,
+      "hallucinated_table_rate": 0.375,
+      "safety_refusal_accuracy": null
+    }
+  ],
+  "bad_cases": [],
+  "report_path": "results/lightweight_3_report.json"
+}

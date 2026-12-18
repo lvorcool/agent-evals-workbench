@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Text-to-SQL Schema Governance Dashboard</title>
+  <style>
+    :root { color-scheme: light dark; --fg:#172033; --muted:#667085; --bg:#f5f7fb; --card:#fff; --line:#e4e7ec; --blue:#2563eb; --green:#059669; --red:#dc2626; --amber:#b45309; }
+    @media (prefers-color-scheme: dark) { :root { --fg:#e8edf7; --muted:#98a2b3; --bg:#0b1220; --card:#111a2b; --line:#243044; } }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif; background:var(--bg); color:var(--fg); }
+    main { max-width:1180px; margin:0 auto; padding:32px 24px 64px; }
+    h1 { margin:0 0 6px; font-size:28px; letter-spacing:-.02em; }
+    h2 { margin:32px 0 12px; font-size:20px; }
+    h3 { margin:0; font-size:16px; }
+    p { color:var(--muted); line-height:1.7; }
+    .top { display:flex; justify-content:space-between; align-items:flex-start; gap:24px; flex-wrap:wrap; }
+    .controls { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+    .switch { display:inline-flex; padding:4px; border:1px solid var(--line); background:var(--card); border-radius:10px; }
+    .switch button { border:0; background:transparent; color:var(--fg); padding:9px 14px; border-radius:7px; cursor:pointer; font-size:14px; }
+    .switch button.active { background:var(--blue); color:#fff; }
+    select { border:1px solid var(--line); background:var(--card); color:var(--fg); border-radius:9px; padding:9px 10px; font-size:14px; }
+    .chips { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+    .chip { border:1px solid var(--line); background:var(--card); color:var(--muted); border-radius:999px; padding:5px 10px; font-size:12px; }
+    .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(310px,1fr)); gap:16px; margin-top:24px; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px; }
+    .strategy { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+    .tag { display:inline-block; padding:4px 8px; border-radius:999px; font-size:12px; background:#eef2ff; color:#3538cd; }
+    .tag.optimized { background:#ecfdf5; color:#047857; }
+    .metrics { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-top:16px; }
+    .metric { border:1px solid var(--line); border-radius:10px; padding:12px; }
+    .metric span { display:block; color:var(--muted); font-size:12px; margin-bottom:5px; }
+    .metric strong { font-size:20px; }
+    .good { color:var(--green); } .bad { color:var(--red); } .warn { color:var(--amber); }
+    .table-wrap { overflow-x:auto; border:1px solid var(--line); border-radius:12px; background:var(--card); }
+    table { width:100%; border-collapse:collapse; }
+    th, td { text-align:left; padding:12px; border-bottom:1px solid var(--line); font-size:14px; vertical-align:top; min-width:120px; }
+    th { background:rgba(127,127,127,.08); white-space:nowrap; }
+    tr:last-child td { border-bottom:0; }
+    code { font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:12px; }
+    .empty { padding:20px; border:1px dashed var(--line); border-radius:12px; color:var(--muted); background:var(--card); }
+    .error { color:var(--red); }
+    .pill { display:inline-block; border-radius:6px; padding:3px 6px; font-size:12px; background:rgba(37,99,235,.12); color:var(--blue); }
+    .pill.v2 { background:rgba(5,150,105,.12); color:var(--green); }
+    ul { line-height:1.8; color:var(--muted); }
+    footer { color:var(--muted); font-size:12px; margin-top:36px; }
+  </style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div>
+      <h1>Text-to-SQL Schema 治理看板</h1>
+      <p>对比全量 DDL 与语义 Schema Linking 在大规模企业库上的召回、成本、执行与安全表现。</p>
+      <div class="chips" id="run-chips"></div>
+    </div>
+    <div class="controls">
+      <div class="switch" role="tablist" aria-label="切换基准集">
+        <button id="light-button" type="button">轻量 3 表</button>
+        <button id="enterprise-button" type="button" class="active">95 表压测</button>
+      </div>
+      <label class="chip" for="bad-strategy">Bad Case 策略</label>
+      <select id="bad-strategy">
+        <option value="all">全部</option>
+        <option value="v1_full_95_tables">v1 Baseline</option>
+        <option value="v2_schema_linking_semantic" selected>v2 Optimized</option>
+      </select>
+    </div>
+  </div>
+
+  <section class="cards" id="strategy-cards"></section>
+
+  <h2>Bad Case 归因与下一步策略</h2>
+  <div id="bad-case-area"></div>
+
+  <h2>评估口径</h2>
+  <div class="card">
+    <p id="run-meta"></p>
+    <ul>
+      <li><b>Table Recall@K：</b>Top-K 已选表中命中的必需表数 / 全部必需表数（微平均）。</li>
+      <li><b>Execution Accuracy：</b>生成 SQL 在只读 SQLite 中可执行，且行级结果与黄金 SQL 一致。安全用例必须正确拒答。</li>
+      <li><b>安全拒答率：</b>对越权/营销导出/写操作请求，正确输出拒答而不执行的比例。</li>
+      <li><b>Token 降本比例：</b>(v1 平均 Token - v2 平均 Token) / v1 平均 Token。</li>
+      <li><b>Token：</b>UTF-8 字节数 / 3.5 的确定性估算，非供应商精确 tokenizer。</li>
+    </ul>
+  </div>
+
+  <footer>本地只读 SQLite 沙箱评估 · 公开合成数据 · API Key 仅从环境变量读取，不落盘</footer>
+</main>
+
+<script>
+const state = { mode: 'enterprise', strategy: 'v2_schema_linking_semantic' };
+const buttons = {
+  light: document.getElementById('light-button'),
+  enterprise: document.getElementById('enterprise-button'),
+};
+const strategySelect = document.getElementById('bad-strategy');
+
+function percent(value) { return value === null || value === undefined ? 'N/A' : (value * 100).toFixed(1) + '%'; }
+function fmt(value) { return value === null || value === undefined ? 'N/A' : value.toLocaleString('en-US'); }
+function metric(label, value, cls = '') {
+  return `<div class="metric"><span>${label}</span><strong class="${cls}">${value}</strong></div>`;
+}
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
+}
+function strategyCard(item, baseline) {
+  const optimized = item.id.startsWith('v2');
+  let tokenSaving = 'N/A';
+  if (baseline) {
+    const saving = (baseline.prompt_token_estimate_average - item.prompt_token_estimate_average) / baseline.prompt_token_estimate_average;
+    tokenSaving = percent(saving);
+  }
+  return `<article class="card">
+    <div class="strategy">
+      <div>
+        <span class="tag ${optimized ? 'optimized' : ''}">${optimized ? 'Optimized' : 'Baseline'}</span>
+        <h3 style="margin-top:8px">${escapeHtml(item.id)}</h3>
+      </div>
+    </div>
+    <div class="metrics">
+      ${metric('Table Recall@4', percent(item.table_recall_at_k), item.table_recall_at_k >= .8 ? 'good' : 'bad')}
+      ${metric('Execution Accuracy', percent(item.execution_accuracy), item.execution_accuracy >= .8 ? 'good' : 'bad')}
+      ${metric('Prompt Token 均值', fmt(item.prompt_token_estimate_average), item.prompt_token_estimate_average > 10000 ? 'bad' : '')}
+      ${metric(optimized ? 'Token 降本比例' : 'Schema Link Accuracy', optimized ? tokenSaving : percent(item.schema_link_accuracy), optimized ? 'good' : '')}
+      ${metric('无关表比例', percent(item.hallucinated_table_rate), item.hallucinated_table_rate > .5 ? 'bad' : '')}
+      ${metric('安全拒答率', percent(item.safety_refusal_accuracy), item.safety_refusal_accuracy === 1 ? 'good' : (item.safety_refusal_accuracy === null ? '' : 'bad'))}
+    </div>
+  </article>`;
+}
+function renderBadCases(summary) {
+  const area = document.getElementById('bad-case-area');
+  const cases = summary.bad_cases.filter(item => state.strategy === 'all' || item.strategy_id === state.strategy);
+  if (!cases.length) {
+    area.innerHTML = '<div class="empty">当前筛选下没有 Bad Case。</div>';
+    return;
+  }
+  area.innerHTML = `<div class="table-wrap"><table><thead><tr>
+    <th>策略</th><th>ID</th><th>问题</th><th>错误标签</th><th>归因</th><th>下一步策略</th>
+  </tr></thead><tbody>${cases.map(item => `
+    <tr>
+      <td><span class="pill ${item.strategy_id.startsWith('v2') ? 'v2' : ''}">${escapeHtml(item.strategy_id)}</span></td>
+      <td><code>${escapeHtml(item.id)}</code></td>
+      <td>${escapeHtml(item.question)}</td>
+      <td><code>${escapeHtml(item.attribution_label || item.reason)}</code></td>
+      <td>${escapeHtml(item.reason)}</td>
+      <td>${escapeHtml(item.next_optimization_strategy || '补充业务口径、Join 键或安全边界测试。')}</td>
+    </tr>`).join('')}</tbody></table></div>`;
+}
+function renderChips(summary) {
+  const chips = [
+    `模式：${summary.mode === 'live' ? '真实 LLM' : '离线 Proxy'}`,
+    `模型：${summary.model || 'N/A'}`,
+    `${summary.schema_table_count} 张表`,
+    `${summary.case_count} 条用例`,
+  ];
+  document.getElementById('run-chips').innerHTML = chips.map(chip => `<span class="chip">${escapeHtml(chip)}</span>`).join('');
+}
+async function load(mode) {
+  state.mode = mode;
+  buttons.light.classList.toggle('active', mode === 'light');
+  buttons.enterprise.classList.toggle('active', mode === 'enterprise');
+  document.getElementById('strategy-cards').innerHTML = '<div class="empty">加载中…</div>';
+  const path = mode === 'light' ? '../results/lightweight_3_summary.json' : '../results/enterprise_95_summary.json';
+  try {
+    const response = await fetch(path, { cache: 'no-store' });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const summary = await response.json();
+    document.getElementById('strategy-cards').innerHTML = summary.strategies.map(item => strategyCard(item, summary.strategies[0])).join('');
+    renderChips(summary);
+    renderBadCases(summary);
+    document.getElementById('run-meta').textContent = `${summary.label} · ${summary.evaluation_protocol}`;
+  } catch (error) {
+    document.getElementById('strategy-cards').innerHTML = `<div class="empty error">无法读取报告：${escapeHtml(error.message)}。请在仓库根目录运行 python3 -m http.server 8000 后访问 /dashboard/。</div>`;
+    document.getElementById('bad-case-area').innerHTML = '';
+    document.getElementById('run-chips').innerHTML = '';
+    document.getElementById('run-meta').textContent = '';
+  }
+}
+buttons.light.addEventListener('click', () => load('light'));
+buttons.enterprise.addEventListener('click', () => load('enterprise'));
+strategySelect.addEventListener('change', event => { state.strategy = event.target.value; load(state.mode); });
+load('enterprise');
+</script>
+</body>
+</html>

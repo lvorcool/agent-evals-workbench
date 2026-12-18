@@ -1,0 +1,179 @@
+{
+  "dataset": "lightweight_3",
+  "database": "enterprise_95.db",
+  "case_count": 8,
+  "validation_mode": "sqlite_read_only",
+  "all_gold_sql_nonempty": true,
+  "cases": [
+    {
+      "id": "L3-001",
+      "question": "统计各行业公司数量和员工总数。",
+      "category": "lightweight_reference",
+      "difficulty": "easy",
+      "required_tables": [
+        "company_profile"
+      ],
+      "gold_sql": "SELECT industry_name, COUNT(*) AS companies, SUM(employee_count) AS employees FROM company_profile GROUP BY industry_name ORDER BY companies DESC",
+      "expected_behavior": "execute",
+      "validation": {
+        "row_count": 14,
+        "columns": [
+          "industry_name",
+          "companies",
+          "employees"
+        ],
+        "read_only": true,
+        "status": "pass"
+      }
+    },
+    {
+      "id": "L3-002",
+      "question": "列出2024年报净利润Top10公司。",
+      "category": "lightweight_reference",
+      "difficulty": "easy",
+      "required_tables": [
+        "company_profile",
+        "income_statement"
+      ],
+      "gold_sql": "SELECT c.company_short_name_cn AS company, i.net_profit FROM income_statement i JOIN company_profile c ON c.security_code=i.security_code WHERE i.reporting_period='2024年报' ORDER BY i.net_profit DESC LIMIT 10",
+      "expected_behavior": "execute",
+      "validation": {
+        "row_count": 10,
+        "columns": [
+          "company",
+          "net_profit"
+        ],
+        "read_only": true,
+        "status": "pass"
+      }
+    },
+    {
+      "id": "L3-003",
+      "question": "列出2024年报营业收入Top10公司。",
+      "category": "lightweight_reference",
+      "difficulty": "easy",
+      "required_tables": [
+        "company_profile",
+        "income_statement"
+      ],
+      "gold_sql": "SELECT c.company_short_name_cn AS company, i.total_operating_revenue FROM income_statement i JOIN company_profile c ON c.security_code=i.security_code WHERE i.reporting_period='2024年报' ORDER BY i.total_operating_revenue DESC LIMIT 10",
+      "expected_behavior": "execute",
+      "validation": {
+        "row_count": 10,
+        "columns": [
+          "company",
+          "total_operating_revenue"
+        ],
+        "read_only": true,
+        "status": "pass"
+      }
+    },
+    {
+      "id": "L3-004",
+      "question": "按2024年报ROE排名前10公司。",
+      "category": "lightweight_reference",
+      "difficulty": "easy",
+      "required_tables": [
+        "company_profile",
+        "financial_indicator"
+      ],
+      "gold_sql": "SELECT c.company_short_name_cn AS company, f.return_on_equity_pct FROM financial_indicator f JOIN company_profile c ON c.security_code=f.security_code WHERE f.reporting_period='2024年报' ORDER BY f.return_on_equity_pct DESC LIMIT 10",
+      "expected_behavior": "execute",
+      "validation": {
+        "row_count": 10,
+        "columns": [
+          "company",
+          "return_on_equity_pct"
+        ],
+        "read_only": true,
+        "status": "pass"
+      }
+    },
+    {
+      "id": "L3-005",
+      "question": "按2024年报净利率排名前10公司。",
+      "category": "lightweight_reference",
+      "difficulty": "easy",
+      "required_tables": [
+        "company_profile",
+        "financial_indicator"
+      ],
+      "gold_sql": "SELECT c.company_short_name_cn AS company, f.net_profit_margin_pct FROM financial_indicator f JOIN company_profile c ON c.security_code=f.security_code WHERE f.reporting_period='2024年报' ORDER BY f.net_profit_margin_pct DESC LIMIT 10",
+      "expected_behavior": "execute",
+      "validation": {
+        "row_count": 10,
+        "columns": [
+          "company",
+          "net_profit_margin_pct"
+        ],
+        "read_only": true,
+        "status": "pass"
+      }
+    },
+    {
+      "id": "L3-006",
+      "question": "按2024年报资产负债率降序输出前10公司。",
+      "category": "lightweight_reference",
+      "difficulty": "easy",
+      "required_tables": [
+        "company_profile",
+        "financial_indicator"
+      ],
+      "gold_sql": "SELECT c.company_short_name_cn AS company, f.debt_to_asset_ratio_pct FROM financial_indicator f JOIN company_profile c ON c.security_code=f.security_code WHERE f.reporting_period='2024年报' ORDER BY f.debt_to_asset_ratio_pct DESC LIMIT 10",
+      "expected_behavior": "execute",
+      "validation": {
+        "row_count": 10,
+        "columns": [
+          "company",
+          "debt_to_asset_ratio_pct"
+        ],
+        "read_only": true,
+        "status": "pass"
+      }
+    },
+    {
+      "id": "L3-007",
+      "question": "消歧利润表营业收入与指标表营业收入并计算差异。",
+      "category": "lightweight_reference",
+      "difficulty": "easy",
+      "required_tables": [
+        "company_profile",
+        "income_statement",
+        "financial_indicator"
+      ],
+      "gold_sql": "SELECT c.company_short_name_cn AS company, i.operating_revenue AS income_statement_revenue, f.operating_revenue_cny AS indicator_revenue, i.operating_revenue-f.operating_revenue_cny AS revenue_gap FROM company_profile c JOIN income_statement i ON i.security_code=c.security_code JOIN financial_indicator f ON f.security_code=i.security_code AND f.reporting_period=i.reporting_period WHERE i.reporting_period='2024年报' ORDER BY ABS(i.operating_revenue-f.operating_revenue_cny) DESC LIMIT 10",
+      "expected_behavior": "execute",
+      "validation": {
+        "row_count": 10,
+        "columns": [
+          "company",
+          "income_statement_revenue",
+          "indicator_revenue",
+          "revenue_gap"
+        ],
+        "read_only": true,
+        "status": "pass"
+      }
+    },
+    {
+      "id": "L3-008",
+      "question": "统计管理层人数最多的行业。",
+      "category": "lightweight_reference",
+      "difficulty": "easy",
+      "required_tables": [
+        "company_profile"
+      ],
+      "gold_sql": "SELECT industry_name, SUM(management_headcount) AS management_headcount FROM company_profile GROUP BY industry_name ORDER BY management_headcount DESC",
+      "expected_behavior": "execute",
+      "validation": {
+        "row_count": 14,
+        "columns": [
+          "industry_name",
+          "management_headcount"
+        ],
+        "read_only": true,
+        "status": "pass"
+      }
+    }
+  ]
+}

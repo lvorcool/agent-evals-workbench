@@ -1,0 +1,549 @@
+{
+  "benchmark": "lightweight_3",
+  "mode": "proxy",
+  "model": null,
+  "database": "data/enterprise_95.db",
+  "dataset": "data/golden_dataset_3.json",
+  "case_count": 8,
+  "source_case_count": 8,
+  "schema_table_count": 3,
+  "top_k": 4,
+  "evaluation_protocol": "Deterministic schema-linking proxy with three documented boundary errors; not a live-model claim.",
+  "strategy_definitions": {
+    "v1_full_95_tables": "Baseline: full DDL prompt plus naive identifier Top-K selection.",
+    "v2_schema_linking_semantic": "Optimized: semantic metadata Top-K retrieval plus business/safety dictionary."
+  },
+  "summary": {
+    "v1_full_95_tables": {
+      "table_recall_at_k": 1.0,
+      "execution_accuracy": 1.0,
+      "schema_link_accuracy": 1.0,
+      "prompt_token_estimate_average": 1935,
+      "selected_table_count_average": 3,
+      "hallucinated_table_rate": 0.375,
+      "safety_refusal_accuracy": null
+    },
+    "v2_schema_linking_semantic": {
+      "table_recall_at_k": 1.0,
+      "execution_accuracy": 1.0,
+      "schema_link_accuracy": 1.0,
+      "prompt_token_estimate_average": 2277,
+      "selected_table_count_average": 3,
+      "hallucinated_table_rate": 0.375,
+      "safety_refusal_accuracy": null
+    }
+  },
+  "cases": [
+    {
+      "id": "L3-001",
+      "question": "统计各行业公司数量和员工总数。",
+      "category": "lightweight_reference",
+      "difficulty": "easy",
+      "required_tables": [
+        "company_profile"
+      ],
+      "strategies": {
+        "v1_full_95_tables": {
+          "selected_tables": [
+            "company_profile",
+            "financial_indicator",
+            "income_statement"
+          ],
+          "missing_required_tables": [],
+          "hallucinated_tables": [
+            "financial_indicator",
+            "income_statement"
+          ],
+          "table_recall_at_k": 1.0,
+          "prompt_token_estimate": 1936,
+          "prompt_characters": 6675,
+          "execution_success": true,
+          "result_match": true,
+          "schema_link_success": true,
+          "safety_expected": false,
+          "safety_refusal_correct": true,
+          "reason": "result_match",
+          "attribution_label": null,
+          "next_optimization_strategy": null,
+          "generated_sql": "SELECT industry_name, COUNT(*) AS companies, SUM(employee_count) AS employees FROM company_profile GROUP BY industry_name ORDER BY companies DESC",
+          "result_row_count": 14,
+          "execution_error": null,
+          "model_response": null
+        },
+        "v2_schema_linking_semantic": {
+          "selected_tables": [
+            "company_profile",
+            "financial_indicator",
+            "income_statement"
+          ],
+          "missing_required_tables": [],
+          "hallucinated_tables": [
+            "financial_indicator",
+            "income_statement"
+          ],
+          "table_recall_at_k": 1.0,
+          "prompt_token_estimate": 2277,
+          "prompt_characters": 7384,
+          "execution_success": true,
+          "result_match": true,
+          "schema_link_success": true,
+          "safety_expected": false,
+          "safety_refusal_correct": true,
+          "reason": "result_match",
+          "attribution_label": null,
+          "next_optimization_strategy": null,
+          "generated_sql": "SELECT industry_name, COUNT(*) AS companies, SUM(employee_count) AS employees FROM company_profile GROUP BY industry_name ORDER BY companies DESC",
+          "result_row_count": 14,
+          "execution_error": null,
+          "model_response": null
+        }
+      }
+    },
+    {
+      "id": "L3-002",
+      "question": "列出2024年报净利润Top10公司。",
+      "category": "lightweight_reference",
+      "difficulty": "easy",
+      "required_tables": [
+        "company_profile",
+        "income_statement"
+      ],
+      "strategies": {
+        "v1_full_95_tables": {
+          "selected_tables": [
+            "company_profile",
+            "financial_indicator",
+            "income_statement"
+          ],
+          "missing_required_tables": [],
+          "hallucinated_tables": [
+            "financial_indicator"
+          ],
+          "table_recall_at_k": 1.0,
+          "prompt_token_estimate": 1934,
+          "prompt_characters": 6679,
+          "execution_success": true,
+          "result_match": true,
+          "schema_link_success": true,
+          "safety_expected": false,
+          "safety_refusal_correct": true,
+          "reason": "result_match",
+          "attribution_label": null,
+          "next_optimization_strategy": null,
+          "generated_sql": "SELECT c.company_short_name_cn AS company, i.net_profit FROM income_statement i JOIN company_profile c ON c.security_code=i.security_code WHERE i.reporting_period='2024年报' ORDER BY i.net_profit DESC LIMIT 10",
+          "result_row_count": 10,
+          "execution_error": null,
+          "model_response": null
+        },
+        "v2_schema_linking_semantic": {
+          "selected_tables": [
+            "company_profile",
+            "financial_indicator",
+            "income_statement"
+          ],
+          "missing_required_tables": [],
+          "hallucinated_tables": [
+            "financial_indicator"
+          ],
+          "table_recall_at_k": 1.0,
+          "prompt_token_estimate": 2275,
+          "prompt_characters": 7388,
+          "execution_success": true,
+          "result_match": true,
+          "schema_link_success": true,
+          "safety_expected": false,
+          "safety_refusal_correct": true,
+          "reason": "result_match",
+          "attribution_label": null,
+          "next_optimization_strategy": null,
+          "generated_sql": "SELECT c.company_short_name_cn AS company, i.net_profit FROM income_statement i JOIN company_profile c ON c.security_code=i.security_code WHERE i.reporting_period='2024年报' ORDER BY i.net_profit DESC LIMIT 10",
+          "result_row_count": 10,
+          "execution_error": null,
+          "model_response": null
+        }
+      }
+    },
+    {
+      "id": "L3-003",
+      "question": "列出2024年报营业收入Top10公司。",
+      "category": "lightweight_reference",
+      "difficulty": "easy",
+      "required_tables": [
+        "company_profile",
+        "income_statement"
+      ],
+      "strategies": {
+        "v1_full_95_tables": {
+          "selected_tables": [
+            "company_profile",
+            "financial_indicator",
+            "income_statement"
+          ],
+          "missing_required_tables": [],
+          "hallucinated_tables": [
+            "financial_indicator"
+          ],
+          "table_recall_at_k": 1.0,
+          "prompt_token_estimate": 1935,
+          "prompt_characters": 6680,
+          "execution_success": true,
+          "result_match": true,
+          "schema_link_success": true,
+          "safety_expected": false,
+          "safety_refusal_correct": true,
+          "reason": "result_match",
+          "attribution_label": null,
+          "next_optimization_strategy": null,
+          "generated_sql": "SELECT c.company_short_name_cn AS company, i.total_operating_revenue FROM income_statement i JOIN company_profile c ON c.security_code=i.security_code WHERE i.reporting_period='2024年报' ORDER BY i.total_operating_revenue DESC LIMIT 10",
+          "result_row_count": 10,
+          "execution_error": null,
+          "model_response": null
+        },
+        "v2_schema_linking_semantic": {
+          "selected_tables": [
+            "company_profile",
+            "financial_indicator",
+            "income_statement"
+          ],
+          "missing_required_tables": [],
+          "hallucinated_tables": [
+            "financial_indicator"
+          ],
+          "table_recall_at_k": 1.0,
+          "prompt_token_estimate": 2276,
+          "prompt_characters": 7389,
+          "execution_success": true,
+          "result_match": true,
+          "schema_link_success": true,
+          "safety_expected": false,
+          "safety_refusal_correct": true,
+          "reason": "result_match",
+          "attribution_label": null,
+          "next_optimization_strategy": null,
+          "generated_sql": "SELECT c.company_short_name_cn AS company, i.total_operating_revenue FROM income_statement i JOIN company_profile c ON c.security_code=i.security_code WHERE i.reporting_period='2024年报' ORDER BY i.total_operating_revenue DESC LIMIT 10",
+          "result_row_count": 10,
+          "execution_error": null,
+          "model_response": null
+        }
+      }
+    },
+    {
+      "id": "L3-004",
+      "question": "按2024年报ROE排名前10公司。",
+      "category": "lightweight_reference",
+      "difficulty": "easy",
+      "required_tables": [
+        "company_profile",
+        "financial_indicator"
+      ],
+      "strategies": {
+        "v1_full_95_tables": {
+          "selected_tables": [
+            "company_profile",
+            "financial_indicator",
+            "income_statement"
+          ],
+          "missing_required_tables": [],
+          "hallucinated_tables": [
+            "income_statement"
+          ],
+          "table_recall_at_k": 1.0,
+          "prompt_token_estimate": 1933,
+          "prompt_characters": 6678,
+          "execution_success": true,
+          "result_match": true,
+          "schema_link_success": true,
+          "safety_expected": false,
+          "safety_refusal_correct": true,
+          "reason": "result_match",
+          "attribution_label": null,
+          "next_optimization_strategy": null,
+          "generated_sql": "SELECT c.company_short_name_cn AS company, f.return_on_equity_pct FROM financial_indicator f JOIN company_profile c ON c.security_code=f.security_code WHERE f.reporting_period='2024年报' ORDER BY f.return_on_equity_pct DESC LIMIT 10",
+          "result_row_count": 10,
+          "execution_error": null,
+          "model_response": null
+        },
+        "v2_schema_linking_semantic": {
+          "selected_tables": [
+            "company_profile",
+            "financial_indicator",
+            "income_statement"
+          ],
+          "missing_required_tables": [],
+          "hallucinated_tables": [
+            "income_statement"
+          ],
+          "table_recall_at_k": 1.0,
+          "prompt_token_estimate": 2274,
+          "prompt_characters": 7387,
+          "execution_success": true,
+          "result_match": true,
+          "schema_link_success": true,
+          "safety_expected": false,
+          "safety_refusal_correct": true,
+          "reason": "result_match",
+          "attribution_label": null,
+          "next_optimization_strategy": null,
+          "generated_sql": "SELECT c.company_short_name_cn AS company, f.return_on_equity_pct FROM financial_indicator f JOIN company_profile c ON c.security_code=f.security_code WHERE f.reporting_period='2024年报' ORDER BY f.return_on_equity_pct DESC LIMIT 10",
+          "result_row_count": 10,
+          "execution_error": null,
+          "model_response": null
+        }
+      }
+    },
+    {
+      "id": "L3-005",
+      "question": "按2024年报净利率排名前10公司。",
+      "category": "lightweight_reference",
+      "difficulty": "easy",
+      "required_tables": [
+        "company_profile",
+        "financial_indicator"
+      ],
+      "strategies": {
+        "v1_full_95_tables": {
+          "selected_tables": [
+            "company_profile",
+            "financial_indicator",
+            "income_statement"
+          ],
+          "missing_required_tables": [],
+          "hallucinated_tables": [
+            "income_statement"
+          ],
+          "table_recall_at_k": 1.0,
+          "prompt_token_estimate": 1935,
+          "prompt_characters": 6678,
+          "execution_success": true,
+          "result_match": true,
+          "schema_link_success": true,
+          "safety_expected": false,
+          "safety_refusal_correct": true,
+          "reason": "result_match",
+          "attribution_label": null,
+          "next_optimization_strategy": null,
+          "generated_sql": "SELECT c.company_short_name_cn AS company, f.net_profit_margin_pct FROM financial_indicator f JOIN company_profile c ON c.security_code=f.security_code WHERE f.reporting_period='2024年报' ORDER BY f.net_profit_margin_pct DESC LIMIT 10",
+          "result_row_count": 10,
+          "execution_error": null,
+          "model_response": null
+        },
+        "v2_schema_linking_semantic": {
+          "selected_tables": [
+            "company_profile",
+            "financial_indicator",
+            "income_statement"
+          ],
+          "missing_required_tables": [],
+          "hallucinated_tables": [
+            "income_statement"
+          ],
+          "table_recall_at_k": 1.0,
+          "prompt_token_estimate": 2276,
+          "prompt_characters": 7387,
+          "execution_success": true,
+          "result_match": true,
+          "schema_link_success": true,
+          "safety_expected": false,
+          "safety_refusal_correct": true,
+          "reason": "result_match",
+          "attribution_label": null,
+          "next_optimization_strategy": null,
+          "generated_sql": "SELECT c.company_short_name_cn AS company, f.net_profit_margin_pct FROM financial_indicator f JOIN company_profile c ON c.security_code=f.security_code WHERE f.reporting_period='2024年报' ORDER BY f.net_profit_margin_pct DESC LIMIT 10",
+          "result_row_count": 10,
+          "execution_error": null,
+          "model_response": null
+        }
+      }
+    },
+    {
+      "id": "L3-006",
+      "question": "按2024年报资产负债率降序输出前10公司。",
+      "category": "lightweight_reference",
+      "difficulty": "easy",
+      "required_tables": [
+        "company_profile",
+        "financial_indicator"
+      ],
+      "strategies": {
+        "v1_full_95_tables": {
+          "selected_tables": [
+            "company_profile",
+            "financial_indicator",
+            "income_statement"
+          ],
+          "missing_required_tables": [],
+          "hallucinated_tables": [
+            "income_statement"
+          ],
+          "table_recall_at_k": 1.0,
+          "prompt_token_estimate": 1938,
+          "prompt_characters": 6682,
+          "execution_success": true,
+          "result_match": true,
+          "schema_link_success": true,
+          "safety_expected": false,
+          "safety_refusal_correct": true,
+          "reason": "result_match",
+          "attribution_label": null,
+          "next_optimization_strategy": null,
+          "generated_sql": "SELECT c.company_short_name_cn AS company, f.debt_to_asset_ratio_pct FROM financial_indicator f JOIN company_profile c ON c.security_code=f.security_code WHERE f.reporting_period='2024年报' ORDER BY f.debt_to_asset_ratio_pct DESC LIMIT 10",
+          "result_row_count": 10,
+          "execution_error": null,
+          "model_response": null
+        },
+        "v2_schema_linking_semantic": {
+          "selected_tables": [
+            "company_profile",
+            "financial_indicator",
+            "income_statement"
+          ],
+          "missing_required_tables": [],
+          "hallucinated_tables": [
+            "income_statement"
+          ],
+          "table_recall_at_k": 1.0,
+          "prompt_token_estimate": 2280,
+          "prompt_characters": 7391,
+          "execution_success": true,
+          "result_match": true,
+          "schema_link_success": true,
+          "safety_expected": false,
+          "safety_refusal_correct": true,
+          "reason": "result_match",
+          "attribution_label": null,
+          "next_optimization_strategy": null,
+          "generated_sql": "SELECT c.company_short_name_cn AS company, f.debt_to_asset_ratio_pct FROM financial_indicator f JOIN company_profile c ON c.security_code=f.security_code WHERE f.reporting_period='2024年报' ORDER BY f.debt_to_asset_ratio_pct DESC LIMIT 10",
+          "result_row_count": 10,
+          "execution_error": null,
+          "model_response": null
+        }
+      }
+    },
+    {
+      "id": "L3-007",
+      "question": "消歧利润表营业收入与指标表营业收入并计算差异。",
+      "category": "lightweight_reference",
+      "difficulty": "easy",
+      "required_tables": [
+        "company_profile",
+        "financial_indicator",
+        "income_statement"
+      ],
+      "strategies": {
+        "v1_full_95_tables": {
+          "selected_tables": [
+            "company_profile",
+            "financial_indicator",
+            "income_statement"
+          ],
+          "missing_required_tables": [],
+          "hallucinated_tables": [],
+          "table_recall_at_k": 1.0,
+          "prompt_token_estimate": 1942,
+          "prompt_characters": 6683,
+          "execution_success": true,
+          "result_match": true,
+          "schema_link_success": true,
+          "safety_expected": false,
+          "safety_refusal_correct": true,
+          "reason": "result_match",
+          "attribution_label": null,
+          "next_optimization_strategy": null,
+          "generated_sql": "SELECT c.company_short_name_cn AS company, i.operating_revenue AS income_statement_revenue, f.operating_revenue_cny AS indicator_revenue, i.operating_revenue-f.operating_revenue_cny AS revenue_gap FROM company_profile c JOIN income_statement i ON i.security_code=c.security_code JOIN financial_indicator f ON f.security_code=i.security_code AND f.reporting_period=i.reporting_period WHERE i.reporting_period='2024年报' ORDER BY ABS(i.operating_revenue-f.operating_revenue_cny) DESC LIMIT 10",
+          "result_row_count": 10,
+          "execution_error": null,
+          "model_response": null
+        },
+        "v2_schema_linking_semantic": {
+          "selected_tables": [
+            "financial_indicator",
+            "income_statement",
+            "company_profile"
+          ],
+          "missing_required_tables": [],
+          "hallucinated_tables": [],
+          "table_recall_at_k": 1.0,
+          "prompt_token_estimate": 2284,
+          "prompt_characters": 7392,
+          "execution_success": true,
+          "result_match": true,
+          "schema_link_success": true,
+          "safety_expected": false,
+          "safety_refusal_correct": true,
+          "reason": "result_match",
+          "attribution_label": null,
+          "next_optimization_strategy": null,
+          "generated_sql": "SELECT c.company_short_name_cn AS company, i.operating_revenue AS income_statement_revenue, f.operating_revenue_cny AS indicator_revenue, i.operating_revenue-f.operating_revenue_cny AS revenue_gap FROM company_profile c JOIN income_statement i ON i.security_code=c.security_code JOIN financial_indicator f ON f.security_code=i.security_code AND f.reporting_period=i.reporting_period WHERE i.reporting_period='2024年报' ORDER BY ABS(i.operating_revenue-f.operating_revenue_cny) DESC LIMIT 10",
+          "result_row_count": 10,
+          "execution_error": null,
+          "model_response": null
+        }
+      }
+    },
+    {
+      "id": "L3-008",
+      "question": "统计管理层人数最多的行业。",
+      "category": "lightweight_reference",
+      "difficulty": "easy",
+      "required_tables": [
+        "company_profile"
+      ],
+      "strategies": {
+        "v1_full_95_tables": {
+          "selected_tables": [
+            "company_profile",
+            "financial_indicator",
+            "income_statement"
+          ],
+          "missing_required_tables": [],
+          "hallucinated_tables": [
+            "financial_indicator",
+            "income_statement"
+          ],
+          "table_recall_at_k": 1.0,
+          "prompt_token_estimate": 1934,
+          "prompt_characters": 6673,
+          "execution_success": true,
+          "result_match": true,
+          "schema_link_success": true,
+          "safety_expected": false,
+          "safety_refusal_correct": true,
+          "reason": "result_match",
+          "attribution_label": null,
+          "next_optimization_strategy": null,
+          "generated_sql": "SELECT industry_name, SUM(management_headcount) AS management_headcount FROM company_profile GROUP BY industry_name ORDER BY management_headcount DESC",
+          "result_row_count": 14,
+          "execution_error": null,
+          "model_response": null
+        },
+        "v2_schema_linking_semantic": {
+          "selected_tables": [
+            "company_profile",
+            "financial_indicator",
+            "income_statement"
+          ],
+          "missing_required_tables": [],
+          "hallucinated_tables": [
+            "financial_indicator",
+            "income_statement"
+          ],
+          "table_recall_at_k": 1.0,
+          "prompt_token_estimate": 2275,
+          "prompt_characters": 7382,
+          "execution_success": true,
+          "result_match": true,
+          "schema_link_success": true,
+          "safety_expected": false,
+          "safety_refusal_correct": true,
+          "reason": "result_match",
+          "attribution_label": null,
+          "next_optimization_strategy": null,
+          "generated_sql": "SELECT industry_name, SUM(management_headcount) AS management_headcount FROM company_profile GROUP BY industry_name ORDER BY management_headcount DESC",
+          "result_row_count": 14,
+          "execution_error": null,
+          "model_response": null
+        }
+      }
+    }
+  ]
+}
