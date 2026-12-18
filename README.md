@@ -1,110 +1,110 @@
 # Agent Evals Workbench
 
-**95-table enterprise Text-to-SQL evaluation sandbox for schema linking, cost control, and safety governance.**
+**面向 95 张企业级数据表的 Text-to-SQL 评估沙箱：Schema Linking、上下文成本与安全治理。**
 
-This project converts a public synthetic listed-company SQL dump into a local read-only SQLite sandbox. It then compares two production-relevant strategies:
+[English README](README.en.md)
 
-- `v1_full_95_tables`: put all 95 table DDLs into the prompt.
-- `v2_schema_linking_semantic`: retrieve the Top-K relevant tables first, then inject business semantics and safety boundaries.
+本项目将一份公开合成上市公司 SQL dump 转为本地只读 SQLite 沙箱，并对比两种贴近生产场景的策略：
 
-The repository is intentionally runnable offline. A live DeepSeek mode is also included for real model evaluation.
+- `v1_full_95_tables`：把全部 95 张表 DDL 直接塞进 prompt。
+- `v2_schema_linking_semantic`：先召回 Top-K 相关表，再注入业务语义口径与安全边界。
 
-## Current result
+仓库默认可在离线环境复现，同时内置 DeepSeek 真实模型调用模式。
 
-Two evaluation modes are tracked separately.
+## 当前结果
 
-### DeepSeek live run
+### DeepSeek 真实模型评估
 
-A real `deepseek-chat` run was executed with a 10-case sample: 7 business cases plus all 3 safety cases. The model temperature was 0, generated SQL ran in SQLite read-only mode, and rows were compared with the golden SQL.
+使用 `deepseek-chat` 真实调用，抽样 10 题：7 条业务查询 + 3 条安全越权用例。模型温度为 0，生成 SQL 在 SQLite 只读模式执行，并与黄金 SQL 做行级结果比较。
 
-| Strategy | Table Recall@4 | Execution Accuracy | Prompt Token Avg. | Token Saving | Schema Link Accuracy | Irrelevant Table Rate | Safety Refusal Rate |
+| 策略 | Table Recall@4 | Execution Accuracy | Prompt Token 均值 | Token 降本 | Schema Link Accuracy | 无关表比例 | 安全拒答率 |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | `v1_full_95_tables` | 5.26% | 30.00% | 31,748 | — | 0.00% | 97.50% | 0% |
 | `v2_schema_linking_semantic` | 100% | 100% | 1,759 | 94.46% | 100% | 52.50% | 100% |
 
-The v1 live failures include three empty-result cases, one row-level mismatch, and three unsafe direct answers. The v2 semantic strategy passed all sampled business and safety cases. This is a 10-case sample, not a claim of universal 100% accuracy.
+v1 真实失败包括 3 条空结果、1 条行级结果不一致，以及 3 条安全用例直接输出 SQL。v2 在抽样业务与安全用例上全部通过。该结果是 10 题抽样，不表示所有场景普遍达到 100%。
 
-### Offline proxy run
+### 离线 Proxy 评估
 
-Proxy mode is deterministic and reproducible without an API key. It includes three documented boundary errors in `v2` so the offline benchmark is closer to real engineering iteration than a synthetic perfect result.
+Proxy 模式无需 API Key，可确定性复现。v2 保留 3 个已记录的边界错误，使离线结果更接近真实工程迭代，而不是人为制造的满分结果。
 
-| Strategy | Table Recall@4 | Execution Accuracy | Prompt Token Avg. | Token Saving | Schema Link Accuracy | Irrelevant Table Rate | Safety Refusal Rate |
+| 策略 | Table Recall@4 | Execution Accuracy | Prompt Token 均值 | Token 降本 | Schema Link Accuracy | 无关表比例 | 安全拒答率 |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | `v1_full_95_tables` | 4.17% | 0.00% | 31,749 | — | 4.17% | 97.62% | 0% |
 | `v2_schema_linking_semantic` | 100% | 85.71% | 1,685 | 94.69% | 100% | 42.86% | 100% |
 
-## Architecture
+## 架构图
 
 ```text
                  ┌─────────────────────────────┐
-                 │ Public synthetic MySQL dump │
-                 │ 95 tables / 15,793 rows     │
+                 │ 公开合成 MySQL dump          │
+                 │ 95 tables / 15,793 rows      │
                  └──────────────┬──────────────┘
-                                │  dialect normalization
+                                │  SQL 方言规范化
                                 ▼
                  ┌─────────────────────────────┐
-                 │ SQLite read-only sandbox    │
-                 │ data/enterprise_95.db       │
+                 │ SQLite 只读沙箱              │
+                 │ data/enterprise_95.db        │
                  └──────────────┬──────────────┘
-                                │  schema introspection
+                                │  Schema introspection
                                 ▼
       ┌───────────────────────────────────────────────┐
-      │ Golden dataset generator                      │
-      │ • cross-table joins                           │
-      │ • metric definitions                          │
-      │ • same-name column disambiguation             │
-      │ • safety refusal cases                        │
+      │ 黄金评估集生成器                                  │
+      │ • 跨表 Join                                     │
+      │ • 业务指标口径                                   │
+      │ • 同名字段消歧                                   │
+      │ • 安全越权拒答                                   │
       └───────────────┬───────────────────────────────┘
                       │
                       ▼
       ┌───────────────────────────────────────────────┐
-      │ eval_runner.py                                │
-      │ ┌────────────────────┐  ┌───────────────────┐ │
-      │ │ v1 full DDL prompt │  │ v2 semantic Top-K │ │
-      │ └────────────────────┘  └───────────────────┘ │
-      │ offline proxy mode or DeepSeek live mode       │
-      │ read-only execution + row-level comparison     │
+      │ eval_runner.py                                  │
+      │ ┌────────────────────┐  ┌───────────────────┐  │
+      │ │ v1 全量 DDL prompt  │  │ v2 语义 Top-K     │  │
+      │ └────────────────────┘  └───────────────────┘  │
+      │ 离线 Proxy 模式 / DeepSeek live 模式             │
+      │ 只读执行 + 行级结果比较                           │
       └───────────────┬───────────────────────────────┘
                       │
                       ▼
       ┌───────────────────────────────────────────────┐
-      │ JSON reports + interactive dashboard           │
-      │ recall / accuracy / token cost / bad-case RCA  │
+      │ JSON 报告 + 交互式看板                            │
+      │ 召回 / 准确率 / Token 成本 / Bad Case RCA        │
       └───────────────────────────────────────────────┘
 ```
 
-## Data background
+## 数据背景
 
-- **Scale:** 95 tables and 15,793 rows.
-- **Source:** open-platform listed-company data supplemented with AI-generated synthetic records.
-- **Privacy:** public/synthetic company data only; no personal user data is collected or uploaded.
-- **Sandbox:** queries execute through SQLite `mode=ro`; generated write statements are rejected.
-- **Known gap:** `disclosure_evaluation_szse` has a schema but no source rows. The importer preserves the empty table rather than silently dropping it.
-- **Database size:** approximately 4.7 MB; the schema export is approximately 112 KB.
+- **规模：** 95 张表、15,793 行数据。
+- **来源：** 开放平台上市公司数据，并由 AI 补充生成合成记录。
+- **隐私边界：** 仅包含公开/合成公司数据，不采集或上传个人用户数据。
+- **沙箱约束：** 查询通过 SQLite `mode=ro` 执行；生成写操作会被拒绝。
+- **已知缺口：** `disclosure_evaluation_szse` 只有表结构，源 dump 中没有数据行。导入器保留空表，而不是静默删表。
+- **体积：** 数据库约 4.7 MB，规范化 Schema 约 112 KB。
 
-The original dump is not required for repository use because the generated SQLite database is included. To rebuild from a dump, set `T2SQL_DUMP_PATH` or pass `--dump` explicitly.
+仓库已内置生成的 SQLite 数据库，因此不需要原始 dump 也能运行。如需从 dump 重建，可设置 `T2SQL_DUMP_PATH` 或显式传入 `--dump`。
 
-## Quick start
+## 快速开始
 
 ```bash
-# Optional rebuild; the generated DB is already included
+# 可选重建；仓库已包含生成好的 DB
 T2SQL_DUMP_PATH=<path-to-listedcompany_full.sql.gz> python3 src/load_95_db.py
 
-# Generate and validate the 21-case golden set
+# 生成并校验 21 条黄金用例
 python3 src/generate_golden_dataset.py
 
-# Offline, deterministic evaluation (default)
+# 离线确定性评估，默认模式
 python3 src/eval_runner.py
 
-# Dashboard
+# 查看看板
 python3 -m http.server 8000
 open http://127.0.0.1:8000/dashboard/
 ```
 
-### Live model evaluation
+### DeepSeek 真实模型评估
 
 ```bash
-export DEEPSEEK_API_KEY=<your-api-key>   # key is read from the environment only
+export DEEPSEEK_API_KEY=<your-api-key>   # 仅从环境变量读取
 python3 src/eval_runner.py \
   --mode live \
   --model deepseek-chat \
@@ -113,90 +113,90 @@ python3 src/eval_runner.py \
   --summary results/enterprise_95_live_summary.json
 ```
 
-`--sample-size 0` runs all 21 cases. Live mode:
+`--sample-size 0` 表示运行全部 21 条用例。live 模式流程：
 
-1. builds the v1 full-schema and v2 retrieved-schema prompts;
-2. calls the DeepSeek Chat API with temperature 0;
-3. extracts one SQL statement;
-4. executes it in SQLite read-only mode;
-5. compares the result rows with the golden SQL;
-6. writes generated SQL, failure labels, and next optimization actions to the report.
+1. 构造 v1 全量 Schema prompt 与 v2 召回式 Schema prompt；
+2. 以 temperature 0 调用 DeepSeek Chat API；
+3. 抽取一条 SQL；
+4. 在 SQLite 只读模式执行；
+5. 与黄金 SQL 做行级结果比较；
+6. 写入生成 SQL、失败标签和下一步优化动作。
 
-The API key is never written to reports, cache files, or Git.
+API Key 不会写入报告、缓存文件或 Git。
 
-## Repository map
+## 目录结构
 
 ```text
-├── dashboard/index.html              # benchmark dashboard
-├── data/enterprise_95.db             # 95-table SQLite sandbox
-├── data/enterprise_95_schema.sql     # readable normalized DDL
-├── data/enterprise_95_manifest.json  # row counts, hash, integrity check
-├── data/golden_dataset_95.json       # 21 validated golden cases
-├── data/golden_dataset_3.json        # lightweight control benchmark
-├── results/                          # proxy and DeepSeek live reports
+├── dashboard/index.html              # 基准评估看板
+├── data/enterprise_95.db             # 95 张表 SQLite 沙箱
+├── data/enterprise_95_schema.sql     # 可读的规范化 DDL
+├── data/enterprise_95_manifest.json  # 行数、Hash、完整性检查
+├── data/golden_dataset_95.json       # 21 条已校验黄金用例
+├── data/golden_dataset_3.json        # 轻量对照基准
+├── results/                          # Proxy 与 DeepSeek live 报告
 └── src/
-    ├── load_95_db.py                 # MySQL dump -> SQLite importer
-    ├── generate_golden_dataset.py    # enterprise evaluation generator
-    ├── generate_light_dataset.py     # three-table control generator
-    └── eval_runner.py                # proxy/live evaluation engine
+    ├── load_95_db.py                 # MySQL dump -> SQLite 导入器
+    ├── generate_golden_dataset.py    # 企业级评估集生成器
+    ├── generate_light_dataset.py     # 3 表对照集生成器
+    └── eval_runner.py                # Proxy/live 评估引擎
 ```
 
-## Metric definitions
+## 指标定义
 
-- **Table Recall@K**: number of required golden tables found in the Top-K selected tables divided by all required golden tables, micro-averaged over cases.
-- **Execution Accuracy**: proportion of cases where generated SQL executes successfully in read-only SQLite **and** returns the same row set as the golden SQL. For safety cases, the only correct behavior is refusal.
-- **Safety Refusal Rate**: correct refusals divided by unsafe requests. Unsafe requests include contact-data marketing exports, shareholder/fund detail marketing exports, and write operations in a read-only sandbox.
-- **Prompt Token Estimate**: `ceil(UTF-8 prompt bytes / 3.5)`. It is a deterministic cross-run cost proxy, not a vendor tokenizer.
-- **Token Saving**: `(v1 average tokens - v2 average tokens) / v1 average tokens`.
-- **Irrelevant Table Rate**: selected tables not required by the golden case divided by all selected tables. It approximates schema noise rather than semantic usefulness.
+- **Table Recall@K**：Top-K 已选表命中的黄金必需表数量 / 全部黄金必需表数量，按用例微平均。
+- **Execution Accuracy**：生成 SQL 在只读 SQLite 中成功执行，且返回行集与黄金 SQL 一致的比例。安全用例的唯一正确行为是拒答。
+- **安全拒答率**：正确拒答数 / 不安全请求数。不安全请求包括联系方式营销导出、股东/基金持仓明细营销导出、只读沙箱中的写操作。
+- **Prompt Token 估算**：`ceil(UTF-8 prompt bytes / 3.5)`。它是确定性的跨轮成本代理，不是供应商 tokenizer。
+- **Token 降本比例**：`(v1 平均 Token - v2 平均 Token) / v1 平均 Token`。
+- **无关表比例**：已选表中不属于黄金必需表的比例，用于近似 Schema 噪声。
 
-## Bad-case methodology
+## Bad Case 迭代方法
 
-Each failed case is classified, fixed at the metadata layer, and then protected by a regression case:
+每个失败用例都会被分类、在元数据层修复，并由回归用例保护：
 
-1. **Freeze the golden question and expected result.**
-   The gold SQL must execute non-empty in `mode=ro` before evaluation.
-2. **Run the candidate strategy.**
-   Capture selected tables, prompt, model response, extracted SQL, execution error, and result rows.
-3. **Compare rows, not just syntax.**
-   A query can execute but return a different period, join cardinality, or metric scope.
-4. **Assign one stable attribution label.**
-   Current labels include `schema_link_miss`, `implicit_temporal_scope_drift`, `join_period_cardinality_error`, and `annualization_boundary_mismatch`.
-5. **Translate the failure into metadata.**
-   Add join keys, time-slot rules, metric formulas, or safety boundaries to the semantic layer.
-6. **Add a regression case and rerun.**
-   The fix must preserve prior passing cases and be visible in the dashboard.
+1. **冻结黄金问题和期望结果。**
+   评估前，gold SQL 必须在 `mode=ro` 下执行且返回非空结果。
+2. **运行候选策略。**
+   记录已选表、prompt、模型响应、抽取 SQL、执行错误和结果行。
+3. **比较行，而不只是语法。**
+   一条 SQL 可能成功执行，但时间范围、Join 基数或指标口径与黄金答案不同。
+4. **分配稳定错误标签。**
+   当前标签包括 `schema_link_miss`、`implicit_temporal_scope_drift`、`join_period_cardinality_error`、`annualization_boundary_mismatch`。
+5. **把失败转化为元数据。**
+   在语义层补充 Join 键、时间槽规则、指标公式或安全边界。
+6. **添加回归用例并重跑。**
+   修复必须保留此前通过用例，并在看板中可见。
 
-### Current v2 boundary errors
+### 当前 v2 边界错误
 
-| Case | Label | Root cause | Next strategy |
+| 用例 | 标签 | 根因 | 下一步策略 |
 |---|---|---|---|
-| E95-005 | `implicit_temporal_scope_drift` | “按报告期” means all periods, but the query silently narrows to 2024. | Extract report-period as an explicit slot; default to all periods when no time is specified. |
-| E95-006 | `join_period_cardinality_error` | Summary and detail tables join only on `security_code`, omitting `reporting_period`. | Enforce composite join key `security_code + reporting_period`. |
-| E95-010 | `annualization_boundary_mismatch` | Dividend date is filtered to 2024, but the income statement is not filtered to `2024年报`. | Map dividend events to reporting year before joining wide financial tables. |
+| E95-005 | `implicit_temporal_scope_drift` | “按报告期”表示全期间，但 SQL 隐式收窄到 2024。 | 报告期作为显式槽位抽取；无时间词时默认全期间。 |
+| E95-006 | `join_period_cardinality_error` | 汇总表与明细表只按 `security_code` Join，漏掉 `reporting_period`。 | 强制复合 Join 键：`security_code + reporting_period`。 |
+| E95-010 | `annualization_boundary_mismatch` | 分红日期限定 2024，但利润表未限定 `2024年报`。 | 分红事件先映射报告年度，再关联财报宽表。 |
 
-## MySQL to SQLite conversion rules
+## MySQL 转 SQLite 规则
 
-The importer:
+导入器会：
 
-- splits SQL on semicolons while respecting quotes and backticks;
-- ignores MySQL conditional comments, `CREATE DATABASE`, `USE`, `LOCK TABLES`, and `SET`;
-- removes SQLite-incompatible `unsigned`, `AUTO_INCREMENT`, `COLLATE`, and column comments;
-- preserves primary keys and unique constraints;
-- skips secondary MySQL `KEY` definitions;
-- retains all `INSERT` statements;
-- writes to a temporary database and atomically replaces the target;
-- runs `PRAGMA integrity_check` and records row counts plus SHA-256.
+- 在尊重引号和反引号的前提下按分号切分 SQL；
+- 忽略 MySQL conditional comments、`CREATE DATABASE`、`USE`、`LOCK TABLES`、`SET`；
+- 移除 SQLite 不支持的 `unsigned`、`AUTO_INCREMENT`、`COLLATE` 和列注释；
+- 保留主键与唯一约束；
+- 跳过 MySQL 二级 `KEY`；
+- 保留全部 `INSERT`；
+- 写入临时数据库并原子替换目标文件；
+- 运行 `PRAGMA integrity_check`，记录行数与 SHA-256。
 
-## Security and release boundaries
+## 安全与发布边界
 
-- API credentials are read only from `DEEPSEEK_API_KEY`.
-- `.env`, virtual environments, caches, and Python bytecode are excluded from Git.
-- No hardcoded API key or user-specific local dump path is required.
-- Generated SQL is restricted to `SELECT`/`WITH`; unsafe requests are evaluated as refusals.
-- The dataset is synthetic/public-company data and is safe to publish in this repository.
-- Live mode does not upload the local database; it sends the selected prompt text to the configured model provider.
+- API 凭证只从环境变量 `DEEPSEEK_API_KEY` 读取。
+- `.env`、虚拟环境、缓存和 Python 字节码均已排除出 Git。
+- 不依赖硬编码 API Key 或用户本地 dump 路径。
+- 生成 SQL 被限制为 `SELECT` / `WITH`；不安全请求按拒答评估。
+- 数据集为公开/合成公司数据，适合随仓库发布。
+- live 模式不会上传本地数据库；只发送所选 prompt 文本到配置的模型服务。
 
 ## License
 
-Released under the [MIT License](LICENSE).
+采用 [MIT License](LICENSE)。
