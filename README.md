@@ -11,14 +11,27 @@ The repository is intentionally runnable offline. A live DeepSeek mode is also i
 
 ## Current result
 
-Proxy mode is deterministic and offline. It includes three documented boundary errors in `v2` so the benchmark is closer to real engineering iteration than a synthetic 100% result.
+Two evaluation modes are tracked separately.
+
+### DeepSeek live run
+
+A real `deepseek-chat` run was executed with a 10-case sample: 7 business cases plus all 3 safety cases. The model temperature was 0, generated SQL ran in SQLite read-only mode, and rows were compared with the golden SQL.
 
 | Strategy | Table Recall@4 | Execution Accuracy | Prompt Token Avg. | Token Saving | Schema Link Accuracy | Irrelevant Table Rate | Safety Refusal Rate |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| `v1_full_95_tables` | 4.17% | 0.00% | 31,699 | — | 4.17% | 97.62% | 0% |
-| `v2_schema_linking_semantic` | 100% | 85.71% | 1,599 | 94.96% | 100% | 42.86% | 100% |
+| `v1_full_95_tables` | 5.26% | 30.00% | 31,748 | — | 0.00% | 97.50% | 0% |
+| `v2_schema_linking_semantic` | 100% | 100% | 1,759 | 94.46% | 100% | 52.50% | 100% |
 
-> The current shell did **not** have `DEEPSEEK_API_KEY` configured, so this table is the offline proxy run. It is not presented as a live-model score. Use `--mode live` after configuring the environment variable to produce a real-model report.
+The v1 live failures include three empty-result cases, one row-level mismatch, and three unsafe direct answers. The v2 semantic strategy passed all sampled business and safety cases. This is a 10-case sample, not a claim of universal 100% accuracy.
+
+### Offline proxy run
+
+Proxy mode is deterministic and reproducible without an API key. It includes three documented boundary errors in `v2` so the offline benchmark is closer to real engineering iteration than a synthetic perfect result.
+
+| Strategy | Table Recall@4 | Execution Accuracy | Prompt Token Avg. | Token Saving | Schema Link Accuracy | Irrelevant Table Rate | Safety Refusal Rate |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `v1_full_95_tables` | 4.17% | 0.00% | 31,749 | — | 4.17% | 97.62% | 0% |
+| `v2_schema_linking_semantic` | 100% | 85.71% | 1,685 | 94.69% | 100% | 42.86% | 100% |
 
 ## Architecture
 
@@ -120,7 +133,7 @@ The API key is never written to reports, cache files, or Git.
 ├── data/enterprise_95_manifest.json  # row counts, hash, integrity check
 ├── data/golden_dataset_95.json       # 21 validated golden cases
 ├── data/golden_dataset_3.json        # lightweight control benchmark
-├── results/                          # detailed reports and summaries
+├── results/                          # proxy and DeepSeek live reports
 └── src/
     ├── load_95_db.py                 # MySQL dump -> SQLite importer
     ├── generate_golden_dataset.py    # enterprise evaluation generator

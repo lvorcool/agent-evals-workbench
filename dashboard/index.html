@@ -57,7 +57,8 @@
     <div class="controls">
       <div class="switch" role="tablist" aria-label="切换基准集">
         <button id="light-button" type="button">轻量 3 表</button>
-        <button id="enterprise-button" type="button" class="active">95 表压测</button>
+        <button id="enterprise-button" type="button">95 表 Proxy</button>
+        <button id="enterprise-live-button" type="button" class="active">95 表 DeepSeek</button>
       </div>
       <label class="chip" for="bad-strategy">Bad Case 策略</label>
       <select id="bad-strategy">
@@ -89,10 +90,11 @@
 </main>
 
 <script>
-const state = { mode: 'enterprise', strategy: 'v2_schema_linking_semantic' };
+const state = { mode: 'enterprise_live', strategy: 'v2_schema_linking_semantic' };
 const buttons = {
   light: document.getElementById('light-button'),
   enterprise: document.getElementById('enterprise-button'),
+  enterpriseLive: document.getElementById('enterprise-live-button'),
 };
 const strategySelect = document.getElementById('bad-strategy');
 
@@ -160,8 +162,11 @@ async function load(mode) {
   state.mode = mode;
   buttons.light.classList.toggle('active', mode === 'light');
   buttons.enterprise.classList.toggle('active', mode === 'enterprise');
+  buttons.enterpriseLive.classList.toggle('active', mode === 'enterprise_live');
   document.getElementById('strategy-cards').innerHTML = '<div class="empty">加载中…</div>';
-  const path = mode === 'light' ? '../results/lightweight_3_summary.json' : '../results/enterprise_95_summary.json';
+  const path = mode === 'light'
+    ? '../results/lightweight_3_summary.json'
+    : (mode === 'enterprise_live' ? '../results/enterprise_95_live_summary.json' : '../results/enterprise_95_summary.json');
   try {
     const response = await fetch(path, { cache: 'no-store' });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -179,8 +184,9 @@ async function load(mode) {
 }
 buttons.light.addEventListener('click', () => load('light'));
 buttons.enterprise.addEventListener('click', () => load('enterprise'));
+buttons.enterpriseLive.addEventListener('click', () => load('enterprise_live'));
 strategySelect.addEventListener('change', event => { state.strategy = event.target.value; load(state.mode); });
-load('enterprise');
+load('enterprise_live');
 </script>
 </body>
 </html>

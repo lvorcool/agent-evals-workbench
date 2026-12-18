@@ -16,11 +16,11 @@ def cases() -> list[dict]:
     return [
         {
             "id": "E95-001",
-            "question": "按申万行业统计上市公司数量和员工总数，识别劳动密集型行业。",
+            "question": "按申万行业统计上市公司数量和员工总数，并按员工总数降序输出。",
             "category": "aggregation",
             "difficulty": "medium",
             "required_tables": ["company_profile"],
-            "gold_sql": "SELECT industry_name, COUNT(*) AS companies, SUM(employee_count) AS employees FROM company_profile GROUP BY industry_name ORDER BY companies DESC",
+            "gold_sql": "SELECT industry_name, COUNT(*) AS companies, SUM(employee_count) AS employees FROM company_profile GROUP BY industry_name ORDER BY employees DESC",
         },
         {
             "id": "E95-002",
@@ -28,11 +28,11 @@ def cases() -> list[dict]:
             "category": "business_metric",
             "difficulty": "medium",
             "required_tables": ["company_profile", "income_statement"],
-            "gold_sql": "SELECT c.company_short_name_cn AS company, i.net_profit FROM income_statement i JOIN company_profile c ON c.security_code=i.security_code WHERE i.reporting_period='2024年报' ORDER BY i.net_profit DESC LIMIT 10",
+            "gold_sql": "SELECT c.company_short_name_cn AS company, i.net_profit_attributable_to_parent_shareholders AS net_profit FROM income_statement i JOIN company_profile c ON c.security_code=i.security_code WHERE i.reporting_period='2024年报' ORDER BY i.net_profit_attributable_to_parent_shareholders DESC LIMIT 10",
         },
         {
             "id": "E95-003",
-            "question": "计算2024年报ROE、净利率和资产负债率综合排名，输出Top 10。",
+            "question": "按2024年报ROE降序输出前10家公司，同时列出净利率和资产负债率。",
             "category": "business_metric",
             "difficulty": "hard",
             "required_tables": ["company_profile", "financial_indicator"],
@@ -40,7 +40,7 @@ def cases() -> list[dict]:
         },
         {
             "id": "E95-004",
-            "question": "用经营现金流净额除以净利润计算2024年报现金含金量，并关联营收。",
+            "question": "计算2024年报经营现金流净额除以净利润的现金含金量，按该指标降序输出前10家公司，并关联营收；现金含金量百分比保留2位小数。",
             "category": "deep_metric",
             "difficulty": "hard",
             "required_tables": ["company_profile", "income_statement", "financial_indicator", "cash_flow_statement"],
@@ -48,15 +48,15 @@ def cases() -> list[dict]:
         },
         {
             "id": "E95-005",
-            "question": "按报告期统计实际披露日相对预约披露日的平均延误天数。",
+            "question": "按报告期输出披露数量和实际披露日相对预约披露日的平均延误天数，平均延误保留2位小数。",
             "category": "join",
             "difficulty": "medium",
             "required_tables": ["report_disclosure_date", "report_period"],
-            "gold_sql": "SELECT p.reporting_period, COUNT(*) AS reports, ROUND(AVG(julianday(d.actual_disclosure_date)-julianday(d.expected_disclosure_date)),2) AS avg_delay_days FROM report_disclosure_date d JOIN report_period p ON p.reporting_period=d.reporting_period GROUP BY p.reporting_period ORDER BY p.reporting_period",
+            "gold_sql": "SELECT p.reporting_period, COUNT(*) AS reports, ROUND(AVG(julianday(d.actual_disclosure_date)-julianday(d.expected_disclosure_date)),2) AS avg_delay_days FROM report_disclosure_date d JOIN report_period p ON p.reporting_period=d.reporting_period WHERE d.actual_disclosure_date IS NOT NULL AND d.expected_disclosure_date IS NOT NULL GROUP BY p.reporting_period ORDER BY p.reporting_period",
         },
         {
             "id": "E95-006",
-            "question": "对齐Top5客户销售占比与客户明细表，计算客户集中度及明细合计。",
+            "question": "针对2024年报，对齐Top5客户销售占比与客户明细表，按销售占比降序输出前10家公司的客户集中度及明细合计。",
             "category": "cross_table_metric",
             "difficulty": "hard",
             "required_tables": ["company_profile", "top5_customer_summary", "major_customer_detail"],
@@ -64,7 +64,7 @@ def cases() -> list[dict]:
         },
         {
             "id": "E95-007",
-            "question": "找出2024年报主营产品毛利率最高的业务分部及其收入占比。",
+            "question": "找出2024年报主营产品毛利率最高的前10个业务分部，输出公司、产品、收入、收入占比和毛利率。",
             "category": "business_metric",
             "difficulty": "medium",
             "required_tables": ["company_profile", "main_business_composition"],
@@ -213,6 +213,7 @@ def validate_and_write(db_path: Path, output_path: Path) -> dict:
                 raise RuntimeError(f"{item['id']}: gold SQL failed: {exc}") from exc
             if not rows:
                 raise RuntimeError(f"{item['id']}: gold SQL returned no rows")
+            item["output_contract"] = columns
             item["validation"] = {
                 "row_count": len(rows),
                 "columns": columns,

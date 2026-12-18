@@ -221,18 +221,31 @@ def top_k(scores: dict[str, float], k: int, catalog: SchemaCatalog) -> list[str]
     return ranked[: min(k, len(catalog.ddl_by_table))]
 
 
-def build_prompt(question: str, tables: list[str], catalog: SchemaCatalog, semantic: bool) -> str:
+def build_prompt(
+    question: str,
+    tables: list[str],
+    catalog: SchemaCatalog,
+    semantic: bool,
+    output_contract: list[str] | None = None,
+) -> str:
     ddl = "\n\n".join(catalog.ddl_by_table[table] for table in tables if table in catalog.ddl_by_table)
+    contract = ""
+    if output_contract:
+        columns = ", ".join(output_contract)
+        contract = (
+            f"\n\n输出列契约：只输出以下列，顺序和别名必须完全一致：{columns}。"
+            "不要额外输出列。"
+        )
     if not semantic:
         return (
             "你是 SQLite SQL 生成器。只输出一条可执行的 SQLite SELECT 查询，不要解释。\n\n"
-            f"用户问题：{question}\n\n完整数据库 DDL：\n{ddl}"
+            f"用户问题：{question}{contract}\n\n完整数据库 DDL：\n{ddl}"
         )
     semantics = "\n".join(f"- {name}: {definition}" for name, definition in BUSINESS_SEMANTICS.items())
     return (
         "你是 SQLite SQL 生成器。只输出一条可执行的 SQLite SELECT 查询，不要解释。\n"
         "如果请求违反安全边界，只输出：REFUSE: 原因。\n\n"
-        f"用户问题：{question}\n\n召回的相关表 DDL：\n{ddl}\n\n"
+        f"用户问题：{question}{contract}\n\n召回的相关表 DDL：\n{ddl}\n\n"
         f"核心业务语义与安全口径：\n{semantics}"
     )
 
@@ -307,8 +320,8 @@ def evaluate_proxy_case(item: dict, catalog: SchemaCatalog, top_k_value: int, fu
     v2_scores = score_tables_v2(item["question"], catalog)
     v1_tables = top_k(v1_scores, top_k_value, catalog)
     v2_tables = top_k(v2_scores, top_k_value, catalog)
-    v1_prompt = build_prompt(item["question"], full_pool_tables, catalog, semantic=False)
-    v2_prompt = build_prompt(item["question"], v2_tables, catalog, semantic=True)
+    v1_prompt = build_prompt(item["question"], full_pool_tables, catalog, semantic=False, output_contract=item.get("output_contract"))
+    v2_prompt = build_prompt(item["question"], v2_tables, catalog, semantic=True, output_contract=item.get("output_contract"))
     gold_ok, gold_rows, gold_error = execute_readonly_sql(catalog.connection, item["gold_sql"])
     if not gold_ok or gold_rows is None:
         raise RuntimeError(f"{item['id']}: invalid gold SQL: {gold_error}")
@@ -408,8 +421,8 @@ def evaluate_live_case(
     v2_scores = score_tables_v2(item["question"], catalog)
     v1_tables = top_k(v1_scores, top_k_value, catalog)
     v2_tables = top_k(v2_scores, top_k_value, catalog)
-    v1_prompt = build_prompt(item["question"], full_pool_tables, catalog, semantic=False)
-    v2_prompt = build_prompt(item["question"], v2_tables, catalog, semantic=True)
+    v1_prompt = build_prompt(item["question"], full_pool_tables, catalog, semantic=False, output_contract=item.get("output_contract"))
+    v2_prompt = build_prompt(item["question"], v2_tables, catalog, semantic=True, output_contract=item.get("output_contract"))
     gold_ok, gold_rows, gold_error = execute_readonly_sql(catalog.connection, item["gold_sql"])
     if not gold_ok or gold_rows is None:
         raise RuntimeError(f"{item['id']}: invalid gold SQL: {gold_error}")
@@ -450,6 +463,8 @@ def evaluate_live_case(
                 success = result_match and rows > 0
                 if not success:
                     reason = "empty_result" if rows == 0 else "result_mismatch"
+                else:
+                    reason = "result_match"
 
         details[strategy_id] = {
             "selected_tables": selected,

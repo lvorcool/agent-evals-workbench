@@ -18,7 +18,7 @@
       "table_recall_at_k": 0.041666666666666664,
       "execution_accuracy": 0.0,
       "schema_link_accuracy": 0.0,
-      "prompt_token_estimate_average": 31699,
+      "prompt_token_estimate_average": 31749,
       "selected_table_count_average": 4,
       "hallucinated_table_rate": 0.9761904761904762,
       "safety_refusal_accuracy": 0.0
@@ -27,7 +27,7 @@
       "table_recall_at_k": 1.0,
       "execution_accuracy": 0.8571428571428571,
       "schema_link_accuracy": 1.0,
-      "prompt_token_estimate_average": 1599,
+      "prompt_token_estimate_average": 1685,
       "selected_table_count_average": 4,
       "hallucinated_table_rate": 0.42857142857142855,
       "safety_refusal_accuracy": 1.0
@@ -36,7 +36,7 @@
   "cases": [
     {
       "id": "E95-001",
-      "question": "按申万行业统计上市公司数量和员工总数，识别劳动密集型行业。",
+      "question": "按申万行业统计上市公司数量和员工总数，并按员工总数降序输出。",
       "category": "aggregation",
       "difficulty": "medium",
       "required_tables": [
@@ -60,8 +60,8 @@
             "sec_firm_report_disclosure"
           ],
           "table_recall_at_k": 0.0,
-          "prompt_token_estimate": 31701,
-          "prompt_characters": 110825,
+          "prompt_token_estimate": 31741,
+          "prompt_characters": 110897,
           "execution_success": false,
           "result_match": false,
           "schema_link_success": false,
@@ -89,8 +89,8 @@
             "sec_firm_report_disclosure"
           ],
           "table_recall_at_k": 1.0,
-          "prompt_token_estimate": 1170,
-          "prompt_characters": 3481,
+          "prompt_token_estimate": 1210,
+          "prompt_characters": 3553,
           "execution_success": true,
           "result_match": true,
           "schema_link_success": true,
@@ -99,7 +99,7 @@
           "reason": "result_match",
           "attribution_label": null,
           "next_optimization_strategy": null,
-          "generated_sql": "SELECT industry_name, COUNT(*) AS companies, SUM(employee_count) AS employees FROM company_profile GROUP BY industry_name ORDER BY companies DESC",
+          "generated_sql": "SELECT industry_name, COUNT(*) AS companies, SUM(employee_count) AS employees FROM company_profile GROUP BY industry_name ORDER BY employees DESC",
           "result_row_count": 14,
           "execution_error": null,
           "model_response": null
@@ -134,8 +134,8 @@
             "sec_firm_report_disclosure"
           ],
           "table_recall_at_k": 0.0,
-          "prompt_token_estimate": 31696,
-          "prompt_characters": 110823,
+          "prompt_token_estimate": 31731,
+          "prompt_characters": 110878,
           "execution_success": false,
           "result_match": false,
           "schema_link_success": false,
@@ -162,8 +162,8 @@
             "financial_indicator"
           ],
           "table_recall_at_k": 1.0,
-          "prompt_token_estimate": 2363,
-          "prompt_characters": 7672,
+          "prompt_token_estimate": 2398,
+          "prompt_characters": 7727,
           "execution_success": true,
           "result_match": true,
           "schema_link_success": true,
@@ -172,7 +172,7 @@
           "reason": "result_match",
           "attribution_label": null,
           "next_optimization_strategy": null,
-          "generated_sql": "SELECT c.company_short_name_cn AS company, i.net_profit FROM income_statement i JOIN company_profile c ON c.security_code=i.security_code WHERE i.reporting_period='2024年报' ORDER BY i.net_profit DESC LIMIT 10",
+          "generated_sql": "SELECT c.company_short_name_cn AS company, i.net_profit_attributable_to_parent_shareholders AS net_profit FROM income_statement i JOIN company_profile c ON c.security_code=i.security_code WHERE i.reporting_period='2024年报' ORDER BY i.net_profit_attributable_to_parent_shareholders DESC LIMIT 10",
           "result_row_count": 10,
           "execution_error": null,
           "model_response": null
@@ -181,7 +181,7 @@
     },
     {
       "id": "E95-003",
-      "question": "计算2024年报ROE、净利率和资产负债率综合排名，输出Top 10。",
+      "question": "按2024年报ROE降序输出前10家公司，同时列出净利率和资产负债率。",
       "category": "business_metric",
       "difficulty": "hard",
       "required_tables": [
@@ -191,24 +191,24 @@
       "strategies": {
         "v1_full_95_tables": {
           "selected_tables": [
-            "top5_customer_summary",
-            "top5_supplier_summary",
-            "top_ten_shareholders",
-            "top_ten_tradable_shareholders"
+            "earnings_flash_report",
+            "csr_shareholder_responsibility",
+            "business_review",
+            "sec_firm_report_disclosure"
           ],
           "missing_required_tables": [
             "company_profile",
             "financial_indicator"
           ],
           "hallucinated_tables": [
-            "top5_customer_summary",
-            "top5_supplier_summary",
-            "top_ten_shareholders",
-            "top_ten_tradable_shareholders"
+            "business_review",
+            "csr_shareholder_responsibility",
+            "earnings_flash_report",
+            "sec_firm_report_disclosure"
           ],
           "table_recall_at_k": 0.0,
-          "prompt_token_estimate": 31698,
-          "prompt_characters": 110831,
+          "prompt_token_estimate": 31752,
+          "prompt_characters": 110944,
           "execution_success": false,
           "result_match": false,
           "schema_link_success": false,
@@ -224,19 +224,19 @@
         },
         "v2_schema_linking_semantic": {
           "selected_tables": [
-            "financial_indicator",
             "company_profile",
-            "top5_customer_summary",
-            "top5_supplier_summary"
+            "financial_indicator",
+            "earnings_flash_report",
+            "csr_shareholder_responsibility"
           ],
           "missing_required_tables": [],
           "hallucinated_tables": [
-            "top5_customer_summary",
-            "top5_supplier_summary"
+            "csr_shareholder_responsibility",
+            "earnings_flash_report"
           ],
           "table_recall_at_k": 1.0,
-          "prompt_token_estimate": 1774,
-          "prompt_characters": 5608,
+          "prompt_token_estimate": 2562,
+          "prompt_characters": 8291,
           "execution_success": true,
           "result_match": true,
           "schema_link_success": true,
@@ -254,7 +254,7 @@
     },
     {
       "id": "E95-004",
-      "question": "用经营现金流净额除以净利润计算2024年报现金含金量，并关联营收。",
+      "question": "计算2024年报经营现金流净额除以净利润的现金含金量，按该指标降序输出前10家公司，并关联营收；现金含金量百分比保留2位小数。",
       "category": "deep_metric",
       "difficulty": "hard",
       "required_tables": [
@@ -284,8 +284,8 @@
             "sec_firm_report_disclosure"
           ],
           "table_recall_at_k": 0.0,
-          "prompt_token_estimate": 31702,
-          "prompt_characters": 110829,
+          "prompt_token_estimate": 31786,
+          "prompt_characters": 111000,
           "execution_success": false,
           "result_match": false,
           "schema_link_success": false,
@@ -301,16 +301,16 @@
         },
         "v2_schema_linking_semantic": {
           "selected_tables": [
+            "company_profile",
             "financial_indicator",
             "cash_flow_statement",
-            "income_statement",
-            "company_profile"
+            "income_statement"
           ],
           "missing_required_tables": [],
           "hallucinated_tables": [],
           "table_recall_at_k": 1.0,
-          "prompt_token_estimate": 3170,
-          "prompt_characters": 10481,
+          "prompt_token_estimate": 3254,
+          "prompt_characters": 10652,
           "execution_success": true,
           "result_match": true,
           "schema_link_success": true,
@@ -328,7 +328,7 @@
     },
     {
       "id": "E95-005",
-      "question": "按报告期统计实际披露日相对预约披露日的平均延误天数。",
+      "question": "按报告期输出披露数量和实际披露日相对预约披露日的平均延误天数，平均延误保留2位小数。",
       "category": "join",
       "difficulty": "medium",
       "required_tables": [
@@ -354,8 +354,8 @@
             "sec_firm_report_disclosure"
           ],
           "table_recall_at_k": 0.0,
-          "prompt_token_estimate": 31698,
-          "prompt_characters": 110822,
+          "prompt_token_estimate": 31753,
+          "prompt_characters": 110915,
           "execution_success": false,
           "result_match": false,
           "schema_link_success": false,
@@ -382,8 +382,8 @@
             "company_profile"
           ],
           "table_recall_at_k": 1.0,
-          "prompt_token_estimate": 1172,
-          "prompt_characters": 3496,
+          "prompt_token_estimate": 1227,
+          "prompt_characters": 3589,
           "execution_success": false,
           "result_match": false,
           "schema_link_success": true,
@@ -401,7 +401,7 @@
     },
     {
       "id": "E95-006",
-      "question": "对齐Top5客户销售占比与客户明细表，计算客户集中度及明细合计。",
+      "question": "针对2024年报，对齐Top5客户销售占比与客户明细表，按销售占比降序输出前10家公司的客户集中度及明细合计。",
       "category": "cross_table_metric",
       "difficulty": "hard",
       "required_tables": [
@@ -427,8 +427,8 @@
             "top5_supplier_summary"
           ],
           "table_recall_at_k": 0.3333333333333333,
-          "prompt_token_estimate": 31701,
-          "prompt_characters": 110828,
+          "prompt_token_estimate": 31763,
+          "prompt_characters": 110944,
           "execution_success": false,
           "result_match": false,
           "schema_link_success": false,
@@ -444,9 +444,9 @@
         },
         "v2_schema_linking_semantic": {
           "selected_tables": [
+            "company_profile",
             "top5_customer_summary",
             "major_customer_detail",
-            "company_profile",
             "top5_supplier_summary"
           ],
           "missing_required_tables": [],
@@ -454,8 +454,8 @@
             "top5_supplier_summary"
           ],
           "table_recall_at_k": 1.0,
-          "prompt_token_estimate": 1231,
-          "prompt_characters": 3697,
+          "prompt_token_estimate": 1293,
+          "prompt_characters": 3813,
           "execution_success": false,
           "result_match": false,
           "schema_link_success": true,
@@ -473,7 +473,7 @@
     },
     {
       "id": "E95-007",
-      "question": "找出2024年报主营产品毛利率最高的业务分部及其收入占比。",
+      "question": "找出2024年报主营产品毛利率最高的前10个业务分部，输出公司、产品、收入、收入占比和毛利率。",
       "category": "business_metric",
       "difficulty": "medium",
       "required_tables": [
@@ -499,8 +499,8 @@
             "sec_firm_report_disclosure"
           ],
           "table_recall_at_k": 0.0,
-          "prompt_token_estimate": 31698,
-          "prompt_characters": 110825,
+          "prompt_token_estimate": 31763,
+          "prompt_characters": 110950,
           "execution_success": false,
           "result_match": false,
           "schema_link_success": false,
@@ -516,9 +516,9 @@
         },
         "v2_schema_linking_semantic": {
           "selected_tables": [
+            "company_profile",
             "main_business_composition",
             "financial_indicator",
-            "company_profile",
             "business_review"
           ],
           "missing_required_tables": [],
@@ -527,8 +527,8 @@
             "financial_indicator"
           ],
           "table_recall_at_k": 1.0,
-          "prompt_token_estimate": 1801,
-          "prompt_characters": 5697,
+          "prompt_token_estimate": 1865,
+          "prompt_characters": 5822,
           "execution_success": true,
           "result_match": true,
           "schema_link_success": true,
@@ -574,8 +574,8 @@
             "sec_firm_report_disclosure"
           ],
           "table_recall_at_k": 0.0,
-          "prompt_token_estimate": 31706,
-          "prompt_characters": 110831,
+          "prompt_token_estimate": 31754,
+          "prompt_characters": 110932,
           "execution_success": false,
           "result_match": false,
           "schema_link_success": false,
@@ -601,8 +601,8 @@
             "business_review"
           ],
           "table_recall_at_k": 1.0,
-          "prompt_token_estimate": 2373,
-          "prompt_characters": 7680,
+          "prompt_token_estimate": 2421,
+          "prompt_characters": 7781,
           "execution_success": true,
           "result_match": true,
           "schema_link_success": true,
@@ -648,8 +648,8 @@
             "sec_firm_report_disclosure"
           ],
           "table_recall_at_k": 0.0,
-          "prompt_token_estimate": 31701,
-          "prompt_characters": 110825,
+          "prompt_token_estimate": 31749,
+          "prompt_characters": 110926,
           "execution_success": false,
           "result_match": false,
           "schema_link_success": false,
@@ -675,8 +675,8 @@
             "business_review"
           ],
           "table_recall_at_k": 1.0,
-          "prompt_token_estimate": 1382,
-          "prompt_characters": 4225,
+          "prompt_token_estimate": 1431,
+          "prompt_characters": 4326,
           "execution_success": true,
           "result_match": true,
           "schema_link_success": true,
@@ -722,8 +722,8 @@
             "sec_firm_report_disclosure"
           ],
           "table_recall_at_k": 0.0,
-          "prompt_token_estimate": 31704,
-          "prompt_characters": 110834,
+          "prompt_token_estimate": 31756,
+          "prompt_characters": 110950,
           "execution_success": false,
           "result_match": false,
           "schema_link_success": false,
@@ -749,8 +749,8 @@
             "financial_indicator"
           ],
           "table_recall_at_k": 1.0,
-          "prompt_token_estimate": 2592,
-          "prompt_characters": 8458,
+          "prompt_token_estimate": 2645,
+          "prompt_characters": 8574,
           "execution_success": false,
           "result_match": false,
           "schema_link_success": true,
@@ -796,8 +796,8 @@
             "sec_firm_report_disclosure"
           ],
           "table_recall_at_k": 0.0,
-          "prompt_token_estimate": 31702,
-          "prompt_characters": 110827,
+          "prompt_token_estimate": 31756,
+          "prompt_characters": 110945,
           "execution_success": false,
           "result_match": false,
           "schema_link_success": false,
@@ -823,8 +823,8 @@
             "business_review"
           ],
           "table_recall_at_k": 1.0,
-          "prompt_token_estimate": 1557,
-          "prompt_characters": 4832,
+          "prompt_token_estimate": 1610,
+          "prompt_characters": 4950,
           "execution_success": true,
           "result_match": true,
           "schema_link_success": true,
@@ -870,8 +870,8 @@
             "sec_firm_report_disclosure"
           ],
           "table_recall_at_k": 0.0,
-          "prompt_token_estimate": 31700,
-          "prompt_characters": 110824,
+          "prompt_token_estimate": 31756,
+          "prompt_characters": 110952,
           "execution_success": false,
           "result_match": false,
           "schema_link_success": false,
@@ -897,8 +897,8 @@
             "fund_holdings"
           ],
           "table_recall_at_k": 1.0,
-          "prompt_token_estimate": 1308,
-          "prompt_characters": 3966,
+          "prompt_token_estimate": 1364,
+          "prompt_characters": 4094,
           "execution_success": true,
           "result_match": true,
           "schema_link_success": true,
@@ -942,8 +942,8 @@
             "sec_firm_report_disclosure"
           ],
           "table_recall_at_k": 0.0,
-          "prompt_token_estimate": 31696,
-          "prompt_characters": 110822,
+          "prompt_token_estimate": 31743,
+          "prompt_characters": 110920,
           "execution_success": false,
           "result_match": false,
           "schema_link_success": false,
@@ -970,8 +970,8 @@
             "sec_firm_report_disclosure"
           ],
           "table_recall_at_k": 1.0,
-          "prompt_token_estimate": 1170,
-          "prompt_characters": 3497,
+          "prompt_token_estimate": 1218,
+          "prompt_characters": 3595,
           "execution_success": true,
           "result_match": true,
           "schema_link_success": true,
@@ -1015,8 +1015,8 @@
             "sec_firm_report_disclosure"
           ],
           "table_recall_at_k": 0.0,
-          "prompt_token_estimate": 31700,
-          "prompt_characters": 110824,
+          "prompt_token_estimate": 31752,
+          "prompt_characters": 110937,
           "execution_success": false,
           "result_match": false,
           "schema_link_success": false,
@@ -1043,8 +1043,8 @@
             "sec_firm_report_disclosure"
           ],
           "table_recall_at_k": 1.0,
-          "prompt_token_estimate": 1288,
-          "prompt_characters": 3896,
+          "prompt_token_estimate": 1340,
+          "prompt_characters": 4009,
           "execution_success": true,
           "result_match": true,
           "schema_link_success": true,
@@ -1088,8 +1088,8 @@
             "sec_firm_report_disclosure"
           ],
           "table_recall_at_k": 0.0,
-          "prompt_token_estimate": 31694,
-          "prompt_characters": 110817,
+          "prompt_token_estimate": 31741,
+          "prompt_characters": 110913,
           "execution_success": false,
           "result_match": false,
           "schema_link_success": false,
@@ -1116,8 +1116,8 @@
             "sec_firm_report_disclosure"
           ],
           "table_recall_at_k": 1.0,
-          "prompt_token_estimate": 1365,
-          "prompt_characters": 4181,
+          "prompt_token_estimate": 1412,
+          "prompt_characters": 4277,
           "execution_success": true,
           "result_match": true,
           "schema_link_success": true,
@@ -1161,8 +1161,8 @@
             "sec_firm_report_disclosure"
           ],
           "table_recall_at_k": 0.0,
-          "prompt_token_estimate": 31702,
-          "prompt_characters": 110826,
+          "prompt_token_estimate": 31758,
+          "prompt_characters": 110954,
           "execution_success": false,
           "result_match": false,
           "schema_link_success": false,
@@ -1189,8 +1189,8 @@
             "related_party_transaction"
           ],
           "table_recall_at_k": 1.0,
-          "prompt_token_estimate": 1488,
-          "prompt_characters": 4591,
+          "prompt_token_estimate": 1544,
+          "prompt_characters": 4719,
           "execution_success": true,
           "result_match": true,
           "schema_link_success": true,
@@ -1236,8 +1236,8 @@
             "main_business_introduction"
           ],
           "table_recall_at_k": 0.25,
-          "prompt_token_estimate": 31697,
-          "prompt_characters": 110825,
+          "prompt_token_estimate": 31746,
+          "prompt_characters": 110928,
           "execution_success": false,
           "result_match": false,
           "schema_link_success": false,
@@ -1261,8 +1261,8 @@
           "missing_required_tables": [],
           "hallucinated_tables": [],
           "table_recall_at_k": 1.0,
-          "prompt_token_estimate": 1388,
-          "prompt_characters": 4257,
+          "prompt_token_estimate": 1436,
+          "prompt_characters": 4360,
           "execution_success": true,
           "result_match": true,
           "schema_link_success": true,
@@ -1306,8 +1306,8 @@
             "sec_firm_report_disclosure"
           ],
           "table_recall_at_k": 0.0,
-          "prompt_token_estimate": 31700,
-          "prompt_characters": 110824,
+          "prompt_token_estimate": 31758,
+          "prompt_characters": 110960,
           "execution_success": false,
           "result_match": false,
           "schema_link_success": false,
@@ -1334,8 +1334,8 @@
             "sec_firm_report_disclosure"
           ],
           "table_recall_at_k": 1.0,
-          "prompt_token_estimate": 1316,
-          "prompt_characters": 3995,
+          "prompt_token_estimate": 1374,
+          "prompt_characters": 4131,
           "execution_success": true,
           "result_match": true,
           "schema_link_success": true,
@@ -1377,8 +1377,8 @@
             "sec_firm_report_disclosure"
           ],
           "table_recall_at_k": 0.0,
-          "prompt_token_estimate": 31694,
-          "prompt_characters": 110817,
+          "prompt_token_estimate": 31730,
+          "prompt_characters": 110876,
           "execution_success": false,
           "result_match": false,
           "schema_link_success": false,
@@ -1406,8 +1406,8 @@
             "top_ten_shareholders"
           ],
           "table_recall_at_k": 1.0,
-          "prompt_token_estimate": 1209,
-          "prompt_characters": 3634,
+          "prompt_token_estimate": 1245,
+          "prompt_characters": 3693,
           "execution_success": true,
           "result_match": false,
           "schema_link_success": true,
@@ -1449,8 +1449,8 @@
             "sec_firm_report_disclosure"
           ],
           "table_recall_at_k": 0.0,
-          "prompt_token_estimate": 31697,
-          "prompt_characters": 110821,
+          "prompt_token_estimate": 31732,
+          "prompt_characters": 110873,
           "execution_success": false,
           "result_match": false,
           "schema_link_success": false,
@@ -1478,8 +1478,8 @@
             "shareholder_household_count"
           ],
           "table_recall_at_k": 1.0,
-          "prompt_token_estimate": 1305,
-          "prompt_characters": 3963,
+          "prompt_token_estimate": 1340,
+          "prompt_characters": 4015,
           "execution_success": true,
           "result_match": false,
           "schema_link_success": true,
@@ -1521,8 +1521,8 @@
             "sec_firm_report_disclosure"
           ],
           "table_recall_at_k": 0.0,
-          "prompt_token_estimate": 31693,
-          "prompt_characters": 110816,
+          "prompt_token_estimate": 31729,
+          "prompt_characters": 110874,
           "execution_success": false,
           "result_match": false,
           "schema_link_success": false,
@@ -1550,8 +1550,8 @@
             "sec_firm_report_disclosure"
           ],
           "table_recall_at_k": 1.0,
-          "prompt_token_estimate": 1162,
-          "prompt_characters": 3472,
+          "prompt_token_estimate": 1198,
+          "prompt_characters": 3530,
           "execution_success": true,
           "result_match": false,
           "schema_link_success": true,
